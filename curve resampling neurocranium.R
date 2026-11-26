@@ -61,14 +61,13 @@ spheres3d(subsampled.lm[,,2], r = 1)
 plyfolder <- paste(wd,"/ply", sep = "")
 setwd(plyfolder)
 
-checkLM.mod(
+checkLM(
   subsampled.lm,
   path="D:/OneDrive/my research project/R analyses/changing-crania/Data/ply/",
-  pt.size=NULL,
-  pt.size.scale=0.001,
+  pt.size=1,
   suffix=".ply",
   render="s",
-  begin = 15
+  begin = 17
 )
 
 newpts <- subsampled.lm
