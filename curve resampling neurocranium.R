@@ -8,7 +8,6 @@ library(Morpho)
 library(geomorph)
 library(Rvcg)
 library(paleomorph)
-library(EMMLi)
 library(qgraph)
 library(ape)
 library(geiger)
@@ -56,18 +55,20 @@ subsampled.lm[subsampled.lm == Inf] <- NA
 subsampled.lm[subsampled.lm == -Inf] <- NA
 
 spheres3d(subsampled.lm[,,2], r = 1) 
-------------------------------------------- #####
+
+
 #SET WORKING DIRECTORY TO ASCII PLY
-setwd("D:/Ada_MSproject/R project/ply")
+plyfolder <- paste(wd,"/ply", sep = "")
+setwd(plyfolder)
 
 checkLM.mod(
   subsampled.lm,
-  path="D:/Ada_MSproject/R project/ply",
+  path="D:/OneDrive/my research project/R analyses/changing-crania/Data/ply/",
   pt.size=NULL,
-  pt.size.scale=0.1,
+  pt.size.scale=0.001,
   suffix=".ply",
   render="s",
-  begin=36
+  begin = 15
 )
 
 newpts <- subsampled.lm
@@ -86,7 +87,7 @@ plyfolder <- "D:/Ada_MSproject/R project/ply"
 
 
 
-ptslist2 <- gsub("\\.ply.pts$", "", ptslist)
+ptslist2 <- gsub("\\.pts$", "", ptslist)
 
 plylist <- dir(plyfolder, pattern='\\.ply$', recursive=FALSE)
 plylist2 <- gsub("\\.ply$", "", plylist)
@@ -103,7 +104,7 @@ spheres3d(newpts[,,2], r = 1)
 
 ###!!SET WD to ply from console!! -->
 
-dimnames(newpts$out)[[3]]<-gsub(".ply”,"",dimnames(newpts$out)[[3]])
+dimnames(newpts$out)[[3]]<-gsub(".ply","", dimnames(newpts$out)[[3]])
 
 #Slide points on surface
 slided4.all <- slider3d_2(newpts, SMvector= my_curves$Sliding.LMs,
