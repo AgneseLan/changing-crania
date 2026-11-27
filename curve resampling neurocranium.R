@@ -93,9 +93,8 @@ newpts2 <- newpts2$out
 
 spheres3d(newpts2[,,2], r = 1)
 
-#################################################
-#        RUN THE SLIDER 3D_2 CODE
-#################################################
+######RUN THE SLIDER 3D_2 CODE####
+
 
 ###!!SET WD to ply from console!! -->
 
@@ -114,7 +113,7 @@ slided4.all <- slider3d_2(newpts2, SMvector= my_curves$Sliding.LMs,
                           fixRepro = F, stepsize=0.2)
 
 
-setwd("D:/Ada_MSproject/R project/")
+setwd("D:/OneDrive/my research project/R analyses/changing-crania")
 
 dimnames(slided4.all[["dataslide"]])[3] <- dimnames(newpts2)[3]
 
@@ -126,17 +125,14 @@ slid.lms <- fixLMtps(slided4.all$dataslide)
 
 slid.lms.neurocranium <- slided4.all
 
-save(slid.lms, file='slidedlms.cranium.R')
-
 # export landmark data
 write.csv(
-  slid.lms$out,
-  "D:/Ada_MSproject/R project/resampled__landmarks.csv",
+  slid.lms,
+  "D:/OneDrive/my research project/R analyses/changing-crania/Output/resampled_landmarks.csv",
   row.names = FALSE
 )
 
-save(slid.lms, file="./resampled__landmarks.R")
+#####
 
-#---------------#
-# APPLY PATCHES #
-#---------------#
+
+####APPLY PATCHES####
