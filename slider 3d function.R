@@ -16,23 +16,26 @@
 #This makes nice 3D outputs of the files for publications as well (such as the M.Mirus)
 #script for converting binary to ASCII .ply files
 #rm(list=ls())
-
+# 
 # library(Rvcg)
 # library(rgl)
 # #set working directory with ascii or binary ply files
-# #put the .ply files you want to change (for reading into R) in the .ply binary folder (not the .ply folder) 
-# wd = ("D:/Ada_MSproject/R project/")
-# setwd(wd)
 # #set output folder
 # #The extra forward slash at the end tells R that that is the output folder
-# outputfolder<-("D:/Ada_MSproject/R project/")
+# outputfolder<-("D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII")
 # meshlist<-dir(pattern='.ply',recursive=F)
 # # meshlist<-dir(path = paste("/meshes/neurocranium"), pattern = '.ply', recursive = F)
-# 
-# for (i in 1:length(meshlist)){
-#   x<-vcgImport(file=meshlist[i]) #import meshes
+
+# for (i in seq_along(meshlist)) {
 #   
-#   vcgPlyWrite(x,filename=paste(outputfolder,meshlist[i],sep=""),binary=FALSE)#export
+#   x <- vcgImport(file = meshlist[i])
+#   
+#   filename <- basename(meshlist[i])
+#   outfile <- file.path(outputfolder, filename)
+#   
+#   vcgPlyWrite(x, filename = outfile, binary = FALSE)
+#   
+#   cat("Saved:", outfile, "\n")
 # }
 
 
@@ -382,14 +385,16 @@ slider3d_2<-function (dat.array, SMvector, outlines = NULL, surp = NULL,
     repro <- foreach(i=1:n, .inorder=TRUE,.errorhandling="pass",.packages=c("Morpho","Rvcg")) %dopar% parfunnomesh(i,dat.array)
     message("no surfaces specified - surface is approximated from point cloud")
   }    
+  
   for (ii in 1:n){
-    if(class(repro[[ii]]) !=  "mesh3d")
+    if(!any(class(repro[[ii]]) == "mesh3d"))
       writeLines(paste0("ERROR: Specimen ", dimnames(dat.array)[[3]][[ii]], " failed projection of points on to surface."))
   }
   for (j in 1:n) {
-    reprotmp <- repro[[j]]         
-    dat.array[,,j] <- t(reprotmp$vb[1:3,])
-    vn.array[,,j] <- t(reprotmp$normals[1:3,])
+    reprotmp <- repro[[j]]
+    
+    dat.array[,,j] <- t(reprotmp$vb[1:3, , drop = FALSE])
+    vn.array[,,j] <- t(reprotmp$normals[1:3, , drop = FALSE])
     
   }
   
@@ -403,7 +408,32 @@ slider3d_2<-function (dat.array, SMvector, outlines = NULL, surp = NULL,
   if (initproc==TRUE) { # perform proc fit before sliding
     if (!silent)
       cat("Inital procrustes fit ...")    
-    procini <- ProcGPA(dat.array,scale=fullGPA,silent=silent)
+    # procini <- ProcGPA(dat.array,scale=fullGPA,silent=silent)
+    # Check landmark configurations before ProcGPA
+    cat("\nChecking configurations before ProcGPA...\n")
+    
+    for (j in 1:dim(dat.array)[3]) {
+      
+      specimen <- dimnames(dat.array)[[3]][j]
+      coords <- dat.array[,,j]
+      
+      cat("\nSpecimen:", specimen, "\n")
+      
+      cat("Dimensions:", dim(coords), "\n")
+      cat("Finite coordinates:", all(is.finite(coords)), "\n")
+      
+      if (any(!is.finite(coords))) {
+        cat("Invalid coordinate positions:\n")
+        print(which(!is.finite(coords), arr.ind=TRUE))
+      }
+      
+      cat("Centroid size:", cSize(coords), "\n")
+    }
+    
+    # Check whether the complete array contains invalid values
+    cat("\nEntire array finite:", all(is.finite(dat.array)), "\n")
+    
+    procini <- ProcGPA(dat.array, scale=fullGPA, silent=silent)
     mshape <- procini$mshape
   }
   dataslide <- dat.array
@@ -480,7 +510,7 @@ slider3d_2<-function (dat.array, SMvector, outlines = NULL, surp = NULL,
     }
     
     for (ii in 1:n){
-      if(class(repro[[ii]]) !=  "mesh3d")
+      if(!any(class(repro[[ii]]) == "mesh3d"))
         writeLines(paste0("ERROR: Specimen ", dimnames(dat.array)[[3]][[ii]], " failed projection of points on to surface."))
     }
     
@@ -505,9 +535,38 @@ slider3d_2<-function (dat.array, SMvector, outlines = NULL, surp = NULL,
       symproc <- rotonto(A,Amir)
       mshape <- (symproc$X+symproc$Y)/2
     }     
+    # p1_old <- p1
+    # testproc <- rotonto(mshape_old,mshape)               
+    # p1 <- sum(diag(crossprod((testproc$X/cSize(testproc$X))-(testproc$Y/cSize(testproc$Y)))))
     p1_old <- p1
-    testproc <- rotonto(mshape_old,mshape)               
-    p1 <- sum(diag(crossprod((testproc$X/cSize(testproc$X))-(testproc$Y/cSize(testproc$Y)))))
+    
+    testproc <- rotonto(mshape_old,mshape)
+    
+    # Check mean shapes
+    if (any(!is.finite(mshape_old)) || any(!is.finite(mshape))) {
+      stop("NA or infinite coordinates in mean shape")
+    }
+    
+    # Check centroid sizes
+    csX <- cSize(testproc$X)
+    csY <- cSize(testproc$Y)
+    
+    if (!is.finite(csX) || !is.finite(csY) || csX == 0 || csY == 0) {
+      stop("Invalid centroid size during convergence calculation")
+    }
+    
+    # Check Procrustes aligned coordinates
+    if (any(!is.finite(testproc$X)) || any(!is.finite(testproc$Y))) {
+      stop("Invalid coordinates returned by rotonto")
+    }
+    
+    p1 <- sum(diag(crossprod(
+      (testproc$X/csX) - (testproc$Y/csY)
+    )))
+    
+    if (!is.finite(p1)) {
+      stop("Convergence criterion is NA or NaN")
+    }
     
     ### check for increasing convergence criterion ###      
     if (inc.check) {

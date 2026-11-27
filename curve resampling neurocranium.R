@@ -2,7 +2,6 @@
 #Make sure to run the SLIDER3D_2 function first
 #Code adapted from Ryan Felice
 
-rm(list=ls())
 library(tidyverse)
 library(Morpho)
 library(geomorph)
@@ -54,8 +53,7 @@ subsampled.lm[subsampled.lm == 9999] <- NA
 subsampled.lm[subsampled.lm == Inf] <- NA
 subsampled.lm[subsampled.lm == -Inf] <- NA
 
-spheres3d(subsampled.lm[,,2], r = 1) 
-
+spheres3d(subsampled.lm[,,1], r = 1) 
 
 #SET WORKING DIRECTORY TO ASCII PLY
 plyfolder <- paste(wd,"/ply", sep = "")
@@ -66,25 +64,23 @@ checkLM(
   path="D:/OneDrive/my research project/R analyses/changing-crania/Data/ply/",
   pt.size=1,
   suffix=".ply",
-  render="s",
-  begin = 17
+  render="s"
 )
 
 newpts <- subsampled.lm
 
-#Create missing list
-# misslist <- createMissingList(dim(newpts)[3])
-# 
-# for (j in seq_len(dim(newpts)[3])) {
-#   misslist[[j]] <- which(is.na(newpts[,1,j]))
-# }
-# 
-# newpts2 <- fixLMtps(newpts)
+newpts <- subsampled.lm
 
-#check that pts and ply names match
-plyfolder <- "D:/Ada_MSproject/R project/ply"
+#Create missing list 
 
+misslist<-createMissingList(dim(newpts)[3])
+for (j in 1:dim(newpts)[[3]]){
+  misslist[[j]]<-which(is.na(newpts[,1,j]))
+} 
 
+newpts2<-fixLMtps(newpts)
+
+#check that pts and ply names matcth
 
 ptslist2 <- gsub("\\.pts$", "", ptslist)
 
@@ -93,9 +89,9 @@ plylist2 <- gsub("\\.ply$", "", plylist)
 
 setdiff(plylist2, ptslist2)
 
-#newpts2 <- newpts2$out
+newpts2 <- newpts2$out
 
-spheres3d(newpts[,,2], r = 1)
+spheres3d(newpts2[,,2], r = 1)
 
 #################################################
 #        RUN THE SLIDER 3D_2 CODE
@@ -103,49 +99,22 @@ spheres3d(newpts[,,2], r = 1)
 
 ###!!SET WD to ply from console!! -->
 
-dimnames(newpts$out)[[3]]<-gsub(".ply","", dimnames(newpts$out)[[3]])
+dimnames(newpts2)[[3]]<-gsub(".ply","", dimnames(newpts2)[[3]])
 
 #Slide points on surface
-slided4.all <- slider3d_2(newpts, SMvector= my_curves$Sliding.LMs,
+slided4.all <- slider3d_2(newpts2, SMvector= my_curves$Sliding.LMs,
                           outlines = my_curves$Curves, 
                           #copy ply folder path to ensure it works - set as working directory from console to print
-                          sur.path = "D:/Ada_MSproject/R project/ply",
+                          sur.path = "D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII",
                           sur.name = NULL, 
-                          meshlist = paste("",dimnames(newpts)[[3]],"",sep=""), ignore = NULL,
+                          meshlist = paste("",dimnames(newpts)[[3]],".ply",sep=""), ignore = NULL,
                           sur.type = "ply", tol = 1e-10, deselect = FALSE, inc.check = FALSE,
                           recursive = TRUE, iterations = 3, initproc = TRUE,
                           pairedLM = 0, mc.cores = 1, bending=TRUE,
                           fixRepro = F, stepsize=0.2)
 
-# try slider3d instead? And it worked...
-# Iteration 1: squared distance between means: 1.4567704158347e-06 
-# Iteration 2: squared distance between means: 1.12019231726991e-06 
-# Iteration 3: squared distance between means: 6.81562338380338e-07 
-# Meaning: 
 
 setwd("D:/Ada_MSproject/R project/")
-
-slided4.all <- slider3d_2(
-  newpts,
-  SMvector = my_curves$Sliding.LMs,
-  outlines = my_curves$Curves,
-  sur.path = "./ply",
-  sur.name = NULL,
-  meshlist = dir(plyfolder, pattern='\\.ply$', recursive=FALSE),
-  ignore = NULL,
-  sur.type = "ply",
-  tol = 1e-10,
-  deselect = FALSE,
-  inc.check = FALSE,
-  recursive = TRUE,
-  iterations = 3,
-  initproc = TRUE,
-  pairedLM = 0,
-  mc.cores = 1,
-  bending = TRUE,
-  fixRepro = FALSE,
-  stepsize = 0.2
-)
 
 dimnames(slided4.all[["dataslide"]])[3] <- dimnames(newpts2)[3]
 
