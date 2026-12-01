@@ -2,44 +2,19 @@
 # Process for reading in landmarks and resampling curves
 
 # 1.      Read in curves
-# 2.      Resample - using the curve.csv (separate code for archs/mysts/odonts)
+# 2.      Resample - using the curve.csv 
 # 3.      Make a list of the missing data (using the createMissinglist function)
 # 4.      Use fixLMtps to produce dummy variables
 # 5.      SLIDE
 # 6.      Then fixLMtps again to better estimate dummy variables
 # 7.      Add absent bone landmarks for a couple of specimens
-# 8.      Make a fake midline with the rostrum landmarks - different for odonts/archs/mysts
+# 8.      Make a fake midline with the rostrum landmarks
 # 9.      MIRROR - different code for archs, mysts, and odonts
 # 10.    Remove fake midline landmarks + additional midlines that aren't needed
 # 11.    Analyse (edited) 
 
-#This makes nice 3D outputs of the files for publications as well (such as the M.Mirus)
-#script for converting binary to ASCII .ply files
-#rm(list=ls())
-# 
-# library(Rvcg)
-# library(rgl)
-# #set working directory with ascii or binary ply files
-# #set output folder
-# #The extra forward slash at the end tells R that that is the output folder
-# outputfolder<-("D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII")
-# meshlist<-dir(pattern='.ply',recursive=F)
-# # meshlist<-dir(path = paste("/meshes/neurocranium"), pattern = '.ply', recursive = F)
 
-# for (i in seq_along(meshlist)) {
-#   
-#   x <- vcgImport(file = meshlist[i])
-#   
-#   filename <- basename(meshlist[i])
-#   outfile <- file.path(outputfolder, filename)
-#   
-#   vcgPlyWrite(x, filename = outfile, binary = FALSE)
-#   
-#   cat("Saved:", outfile, "\n")
-# }
-
-
-#SLIDER3D_2 function 
+#SLIDER3D_2 function ####
 
 calcGamma <- function(Gamma0,Lsubk3,U,dims,stepsize=1)
 {

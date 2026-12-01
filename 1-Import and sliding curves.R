@@ -24,8 +24,6 @@ library(rgl)
 wd <- "D:/OneDrive/my research project/R analyses/changing-crania/Data"
 setwd(wd)
 
-#source(paste(wd, "Modified crania/custom-functions.R", sep = ""))
-
 #import table defining curves
 curve_table <- readr::read_csv("./Modified_curve_def - copia.csv", show_col_types = FALSE)
 
@@ -56,7 +54,7 @@ subsampled.lm[subsampled.lm == -Inf] <- NA
 spheres3d(subsampled.lm[,,1], r = 1) 
 
 #SET WORKING DIRECTORY TO ASCII PLY
-plyfolder <- paste(wd,"/ply", sep = "")
+plyfolder <- paste(wd,"/ply2", sep = "")
 setwd(plyfolder)
 
 checkLM(
@@ -95,8 +93,11 @@ spheres3d(newpts2[,,2], r = 1)
 
 ######RUN THE SLIDER 3D_2 CODE####
 
+#Run code for 1a-slider3d function
 
-###!!SET WD to ply from console!! -->
+#Make sure all ply are ASCII with function in 1b-ply files check script
+
+###!!SET WD to plyASCII from console!! -->
 
 dimnames(newpts2)[[3]]<-gsub(".ply","", dimnames(newpts2)[[3]])
 
@@ -123,8 +124,6 @@ slided4.all$dataslide[which(is.na(newpts))] <- NA
 #Fix missing landmarks
 slid.lms <- fixLMtps(slided4.all$dataslide)
 
-slid.lms.neurocranium <- slided4.all
-
 # export landmark data
 write.csv(
   slid.lms,
@@ -132,7 +131,13 @@ write.csv(
   row.names = FALSE
 )
 
-#####
+checkLM(
+  slid.lms,
+  path="D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII/",
+  pt.size=1,
+  suffix=".ply",
+  render="s"
+)
 
 
 ####APPLY PATCHES####
