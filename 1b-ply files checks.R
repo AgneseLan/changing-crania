@@ -27,11 +27,11 @@ for (i in seq_along(meshlist)) {
 #check for duplictaed vertices or faces in ply ----
 
 # Folder containing your PLY files
-ply_folder <- "D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII"
+ply_ASCII <- "D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII"
 
 # Find all PLY files, including those in subfolders
 ply_files <- list.files(
-  ply_folder,
+  ply_ASCII,
   pattern = "\\.ply$",
   full.names = TRUE,
   recursive = TRUE,
@@ -152,13 +152,13 @@ print(problem_files, row.names = FALSE)
 # Save complete results
 write.csv(
   results,
-  file.path(ply_folder, "PLY_duplicate_check_all.csv"),
+  file.path(ply_ASCII, "PLY_duplicate_check_all.csv"),
   row.names = FALSE
 )
 
 # Save only problematic files
 write.csv(
   problem_files,
-  file.path(ply_folder, "PLY_duplicate_check_problems.csv"),
+  file.path(ply_ASCII, "PLY_duplicate_check_problems.csv"),
   row.names = FALSE
 )
