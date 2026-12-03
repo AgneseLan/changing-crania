@@ -1,5 +1,8 @@
 
+#CH.2 - Apply patches
 
+#LOAD LIBRARIES ----
+#always do this first!!
 library(Rvcg)
 library(SURGE)
 library(rgl)

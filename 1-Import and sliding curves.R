@@ -1,7 +1,12 @@
+
+#CH.1 - Import landmakrs and slide curves
+
 #Code for reading in curves, resampling, and sliding
 #Make sure to run the SLIDER3D_2 function first
 #Code adapted from Ryan Felice
 
+#LOAD LIBRARIES ----
+#always do this first!!
 library(tidyverse)
 library(Morpho)
 library(geomorph)
