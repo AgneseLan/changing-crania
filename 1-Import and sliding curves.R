@@ -56,7 +56,7 @@ subsampled.lm[subsampled.lm == 9999] <- NA
 subsampled.lm[subsampled.lm == Inf] <- NA
 subsampled.lm[subsampled.lm == -Inf] <- NA
 
-spheres3d(subsampled.lm[,,1], r = 1) 
+spheres3d(subsampled.lm[,,"aml_5"], r = 1) 
 
 #SET WORKING DIRECTORY TO ASCII PLY
 plyfolder <- paste(wd,"/ply2", sep = "")
@@ -67,7 +67,8 @@ checkLM(
   path="D:/OneDrive/my research project/R analyses/changing-crania/Data/ply/",
   pt.size=1,
   suffix=".ply",
-  render="s"
+  render="s",
+  begin = 7
 )
 
 newpts <- subsampled.lm
@@ -127,7 +128,10 @@ dimnames(slided4.all[["dataslide"]])[3] <- dimnames(newpts2)[3]
 slided4.all$dataslide[which(is.na(newpts))] <- NA
 
 #Fix missing landmarks
-slid.lms <- fixLMtps(slided4.all$dataslide)
+slided.lms <- fixLMtps(slided4.all$dataslide)
+
+slid.lms <- slided.lms$out
+
 
 # export landmark data
 write.csv(
@@ -135,6 +139,7 @@ write.csv(
   "D:/OneDrive/my research project/R analyses/changing-crania/Output/resampled_landmarks.csv",
   row.names = FALSE
 )
+
 
 checkLM(
   slid.lms,

@@ -79,15 +79,14 @@ patched_specimens <- placePatch(
   atlas = atlas,
   dat.array = slid.lms,
   inflate = 1,
-  path = ply_ASCII,
+  path = "D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII/",
   fileext = ".ply"
 )
 
-checkLM.mod(
+checkLM(
   patched_specimens,
   path = "D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII/",
-  pt.size = NULL,
-  pt.size.scale = 0.001,
+  pt.size = 1,
   suffix = ".ply",
   render = "s",
   begin = 1
