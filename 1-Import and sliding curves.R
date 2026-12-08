@@ -57,6 +57,7 @@ subsampled.lm[subsampled.lm == Inf] <- NA
 subsampled.lm[subsampled.lm == -Inf] <- NA
 
 spheres3d(subsampled.lm[,,"aml_5"], r = 1) 
+#spheres3d(subsampled.lm[,,"aml_1"], r = 1, color = "red") 
 
 #SET WORKING DIRECTORY TO ASCII PLY
 plyfolder <- paste(wd,"/ply2", sep = "")
@@ -70,8 +71,6 @@ checkLM(
   render="s",
   begin = 7
 )
-
-newpts <- subsampled.lm
 
 newpts <- subsampled.lm
 
@@ -113,7 +112,7 @@ slided4.all <- slider3d_2(newpts2, SMvector= my_curves$Sliding.LMs,
                           #copy ply folder path to ensure it works - set as working directory from console to print
                           sur.path = "D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII",
                           sur.name = NULL, 
-                          meshlist = paste("",dimnames(newpts)[[3]],".ply",sep=""), ignore = NULL,
+                          meshlist = paste("",dimnames(newpts2)[[3]],".ply",sep=""), ignore = NULL,
                           sur.type = "ply", tol = 1e-10, deselect = FALSE, inc.check = FALSE,
                           recursive = TRUE, iterations = 3, initproc = TRUE,
                           pairedLM = 0, mc.cores = 1, bending=TRUE,
@@ -149,5 +148,32 @@ checkLM(
   render="s"
 )
 
+#Checking specimens----
 
-####APPLY PATCHES####
+# Select two specimens
+spec1 <- slid.lms[,,"aml_1"]
+spec2 <- slid.lms[,,"aml_5"]
+
+# Calculate coordinate differences
+landmark_diff <- spec2 - spec1
+
+# Create landmark comparison table
+landmark_comparison <- data.frame(
+  Landmark = 1:332,
+  X_spec1 = spec1[,1], Y_spec1 = spec1[,2], Z_spec1 = spec1[,3],
+  X_spec2 = spec2[,1], Y_spec2 = spec2[,2], Z_spec2 = spec2[,3],
+  X_diff = landmark_diff[,1], Y_diff = landmark_diff[,2], Z_diff = landmark_diff[,3],
+  Distance = sqrt(rowSums(landmark_diff^2))
+)
+
+# Sort landmarks by largest difference
+landmark_comparison <- landmark_comparison[order(-landmark_comparison$Distance),]
+
+# View comparison
+View(landmark_comparison)
+
+# 3D visualisation
+plot3d(spec1, col = "blue", size = 1, type = "s")
+points3d(spec2, col = "red", size = 6)
+
+####APPLY PATCHES###

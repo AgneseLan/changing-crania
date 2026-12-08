@@ -28,6 +28,7 @@ library(car)
 library(Rvcg)
 library(scales)
 library(rgl)
+library(ggnewscale)
 
 #devtools::install_github("JeroenSmaers/evomap")
 #devtools::install_github("wabarr/ggphylomorpho")
@@ -139,6 +140,40 @@ gdf <- geomorph.data.frame(coords = coords,
                            region = classifiers$country, size = logCsize)
 glimpse(gdf)
 
+#Checking specimens----
+
+# Select two specimens
+spec1 <- gdf$coords[,,"aml_1"]
+spec2 <- gdf$coords[,,"aml_5"]
+spec3 <- gdf$coords[,,"aml_4"]
+
+# Calculate coordinate differences
+landmark_diff <- spec2 - spec1
+landmark_diff1 <- spec3 - spec1
+landmark_diff2 <- spec3 - spec2
+
+# Create landmark comparison table
+# Calculate Euclidean distances between corresponding landmarks
+landmark_comparison <- data.frame(
+  Landmark = 1:dim(gdf$coords)[1],
+  aml_1_vs_aml_5 = sqrt(rowSums((spec2 - spec1)^2)),
+  aml_1_vs_aml_4 = sqrt(rowSums((spec3 - spec1)^2)),
+  aml_5_vs_aml_4 = sqrt(rowSums((spec3 - spec2)^2))
+)
+
+# View difference table
+View(landmark_comparison)
+
+# Sort landmarks by largest difference
+landmark_comparison <- landmark_comparison[order(-landmark_comparison$Distance),]
+
+# View comparison
+View(landmark_comparison)
+
+# 3D visualisation
+plot3d(spec1, col = "blue", size = 1, type = "s")
+points3d(spec2, col = "red", size = 6)
+#plot3d(spec3, col = "gray", size = 0.5, type = "s")
 
 #PCA COMPLETE DATASET ----
 
@@ -228,8 +263,8 @@ PCA_all_ggplot <- ggplot(  pcscores_all,
 #Visualize plot and save as PDF using menu in bar on the right
 PCA_all_ggplot
 
-#Make hulls for PCA plot with hulls around sex (4 stages: Early Fetus, Late Fetus/Neonate, Juvenile, Adult)
-#Divide by region first
+#Make hulls for PCA plot with hulls around regions
+# Divide by region first
 hulls_all_type_Cuba <- pcscores_all %>%
   filter(region %in% c("Cuban")) %>%
   group_by(type) %>%
@@ -242,23 +277,22 @@ hulls_all_type_Ven <- pcscores_all %>%
   slice(chull(Comp1, Comp2)) %>%
   rename(x = Comp1, y = Comp2)
 
-#Nice PCA plot with hulls around sex (4 stages: Early Fetus, Late Fetus/Neonate, Juvenile, Adult)
+# PCA plot with four unfilled hull outlines
 PCA_all_type_ggplot <- ggplot(pcscores_all, aes(x = Comp1, y = Comp2, label = specimens)) +
-  geom_polygon(data = hulls_all_type_Cuba, aes(x = x, y = y, fill = type), alpha = 0.1, linewidth = 0.6, show.legend = FALSE) +
-  geom_polygon(data = hulls_all_type_Ven, aes(x = x, y = y, fill = type), alpha = 0.1, linewidth = 0.6, show.legend = FALSE) +
+  geom_polygon(data = hulls_all_type_Cuba, aes(x = x, y = y, colour = type, group = type), fill = NA, linewidth = 0.8, linetype = "solid", show.legend = FALSE) +
+  geom_polygon(data = hulls_all_type_Ven, aes(x = x, y = y, colour = type, group = type), fill = NA, linewidth = 0.8, linetype = "dotted", show.legend = FALSE) +
+  scale_colour_manual(values = type_colours) +
+  ggnewscale::new_scale_colour() +
   geom_point(aes(shape = type, colour = region), size = 3) +
   geom_text_repel(colour = "black", size = 4, max.overlaps = Inf) +
   scale_shape_manual(name = "Modification", values = type_shapes) +
-  scale_colour_manual(name = "Region", values = region_colours, guide = guide_legend(label.theme = element_text(size = 10, face = "italic"))) +
-  scale_fill_manual(values = type_colours, guide = "none") +
+  scale_colour_manual(name = "Region", values = region_colours) +
+  guides(shape = guide_legend(name = "Modification", override.aes = list(colour = type_colours, linetype = c("solid", "dotted"), linewidth = 1.2))) +
   theme_bw() +
   xlab(paste0("PC 1 (", round(PCA_all$sdev[1]^2 / sum(PCA_all$sdev^2) * 100, 2), "%)")) +
   ylab(paste0("PC 2 (", round(PCA_all$sdev[2]^2 / sum(PCA_all$sdev^2) * 100, 2), "%)")) +
   theme(legend.title = element_text(size = 12, face = "bold"))
 
-#scale_y_reverse() #reverse y scale to match traj analysis
-
-#Visualize plot and save as PDF using menu in bar on the right
 PCA_all_type_ggplot
 
 #Add phylopics for type

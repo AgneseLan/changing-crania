@@ -64,7 +64,7 @@ atlas <- createAtlas(
 
 plotAtlas(atlas)
 
-save(atlas,file="D:/OneDrive/my research project/R analyses/changing-crania/Output/atlas.R")
+save(atlas,file="D:/OneDrive/my research project/R analyses/changing-crania/Output/atlas.Rdata")
 
 rgl.snapshot("D:/OneDrive/my research project/R analyses/changing-crania/Output/atlas_ant.png")
 rgl.snapshot("D:/OneDrive/my research project/R analyses/changing-crania/Output/atlas_dorsal.png")
@@ -83,8 +83,7 @@ patched_specimens <- placePatch(
   fileext = ".ply"
 )
 
-checkLM(
-  patched_specimens,
+checkLM(patched_specimens,
   path = "D:/OneDrive/my research project/R analyses/changing-crania/Data/plyASCII/",
   pt.size = 1,
   suffix = ".ply",
@@ -94,7 +93,33 @@ checkLM(
 
 patchedLMs <- patched_specimens
 
-save(
-  patchedLMs,
-  file="D:/OneDrive/my research project/R analyses/changing-crania/Output/patchedLMs.Rdata"
+save(patchedLMs,
+  file="D:/OneDrive/my research project/R analyses/changing-crania/Output/patchedLMs.Rdata")
+
+#Checking specimens----
+
+# Select two specimens
+spec1 <- patchedLMs[,,"aml_1"]
+spec2 <- patchedLMs[,,"aml_5"]
+
+# Calculate coordinate differences
+landmark_diff <- spec2 - spec1
+
+# Create landmark comparison table
+landmark_comparison <- data.frame(
+  Landmark = 1:559,
+  X_spec1 = spec1[,1], Y_spec1 = spec1[,2], Z_spec1 = spec1[,3],
+  X_spec2 = spec2[,1], Y_spec2 = spec2[,2], Z_spec2 = spec2[,3],
+  X_diff = landmark_diff[,1], Y_diff = landmark_diff[,2], Z_diff = landmark_diff[,3],
+  Distance = sqrt(rowSums(landmark_diff^2))
 )
+
+# Sort landmarks by largest difference
+landmark_comparison <- landmark_comparison[order(-landmark_comparison$Distance),]
+
+# View comparison
+View(landmark_comparison)
+
+# 3D visualisation
+plot3d(spec1, col = "blue", size = 1, type = "s")
+points3d(spec2, col = "red", size = 6)
