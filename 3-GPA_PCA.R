@@ -63,7 +63,7 @@ sink()
 specimens <- dimnames(shape_array)[[3]]
 
 #Save Id as object, useful for later analysis
-Ids <- classifiers$specimen_ID
+Ids <- classifiers$sample
 
 #Save sex as factor, useful for later analysis
 sex <- as.factor(classifiers$sex)
@@ -210,35 +210,48 @@ PC1max_all <- PCA_all[["shapes"]][["shapes.comp1"]][["max"]]
 PC2min_all <- PCA_all[["shapes"]][["shapes.comp2"]][["min"]] 
 PC2max_all <- PCA_all[["shapes"]][["shapes.comp2"]][["max"]] 
 
-#Show 3D deformation from mean with points overlay, do this for all 4 extremes - using spheres3D for points
-#PC1min colors
-#spheres3d(mean_shape, radius=.0005, color = "gray60", alpha = 0.5, fastTransparency = T) - plot mean specimens with transparency
-PC1min_all_points <- spheres3d(PC1min_all, radius=.001, color = col_modules)
+#Meshes warped min and max
+#Find best specimen for refmesh
+ref_specimen <- findMeanSpec(gdf$coords)
+ref_specimen
 
+#Decimate corresponding mesh, check and delete teeth if needed
+#Import mesh
+ref_mesh <- read.ply("D:/OneDrive/my research project/R analyses/changing-crania/Data/refmesh.ply")
+
+#Mean shape meshes for reference
+ref_shape <- mshape(gdf$coords)
+
+# Warp reference mesh
+mesh_PC1_min <- warpRefMesh(ref_mesh, ref_shape, PC1min_all)
+shade3d(mesh_PC1_min, color = "lightgrey", specular = "white")
 rgl.snapshot(filename = "Output/PC1min_all.png") 
 rgl.snapshot(filename = "Output/PC1min_all1.png") 
 clear3d()
 
-#PC1max colors
-PC1max_all_points <- spheres3d(PC1max_all, radius=.001, color = col_modules)
-
+mesh_PC1_max <- warpRefMesh(ref_mesh, ref_shape,  PC1max_all)
+shade3d(mesh_PC1_max, color = "lightgrey", specular = "white")
 rgl.snapshot(filename = "Output/PC1max_all.png") 
 rgl.snapshot(filename = "Output/PC1max_all1.png") 
 clear3d()
 
-#PC2min colors
-PC2min_all_points <- spheres3d(PC2min_all, radius=.001, color = col_modules)
-
+mesh_PC2_min <- warpRefMesh(ref_mesh, ref_shape,  PC2min_all)
+shade3d(mesh_PC2_min, color = "lightgrey", specular = "white")
 rgl.snapshot(filename = "Output/PC2min_all.png") 
 rgl.snapshot(filename = "Output/PC2min_all1.png") 
 clear3d()
 
-#PC2max colors
-PC2max_all_points <- spheres3d(PC2max_all, radius=.001, color = col_modules)
-
+mesh_PC2_max <- warpRefMesh(ref_mesh, ref_shape, PC2max_all)
+shade3d(mesh_PC2_max, color = "lightgrey", specular = "white")
 rgl.snapshot(filename = "Output/PC2max_all.png") 
 rgl.snapshot(filename = "Output/PC2max_all1.png") 
 clear3d()
+
+#Save meshes
+vcgPlyWrite(mesh_PC1_min, filename = file.path("Output/PC1_min.ply"), writeCol =F)
+vcgPlyWrite(mesh_PC1_max, filename = file.path("Output/PC1_max.ply"), writeCol =F)
+vcgPlyWrite(mesh_PC2_min, filename = file.path("Output/PC2_min.ply"), writeCol =F)
+vcgPlyWrite(mesh_PC2_max, filename = file.path("Output/PC2_max.ply"), writeCol =F)
 
 ##Make better PCA plot using ggplot----
 #Read PC scores as tibble
@@ -277,17 +290,22 @@ hulls_all_type_Ven <- pcscores_all %>%
   slice(chull(Comp1, Comp2)) %>%
   rename(x = Comp1, y = Comp2)
 
-# PCA plot with four unfilled hull outlines
+#Plot
 PCA_all_type_ggplot <- ggplot(pcscores_all, aes(x = Comp1, y = Comp2, label = specimens)) +
-  geom_polygon(data = hulls_all_type_Cuba, aes(x = x, y = y, colour = type, group = type), fill = NA, linewidth = 0.8, linetype = "solid", show.legend = FALSE) +
-  geom_polygon(data = hulls_all_type_Ven, aes(x = x, y = y, colour = type, group = type), fill = NA, linewidth = 0.8, linetype = "dotted", show.legend = FALSE) +
+  geom_polygon(data = hulls_all_type_Cuba, aes(x = x, y = y, colour = type, group = type), fill = NA, linewidth = 1.1, linetype = "solid", show.legend = FALSE) +
+  geom_polygon(data = hulls_all_type_Ven, aes(x = x, y = y, colour = type, group = type), fill = NA, linewidth = 1.1, linetype = "dashed", show.legend = FALSE) +
   scale_colour_manual(values = type_colours) +
   ggnewscale::new_scale_colour() +
   geom_point(aes(shape = type, colour = region), size = 3) +
+  geom_segment(data = data.frame(region = factor(c("Cuban", "Venezuelan"), levels = c("Cuban", "Venezuelan")), 
+               x = NA, y = NA, xend = NA, yend = NA), aes(x = x, y = y, xend = xend, yend = yend, linetype = region), 
+               colour = "black", linewidth = 1.1, inherit.aes = FALSE, show.legend = T) +
   geom_text_repel(colour = "black", size = 4, max.overlaps = Inf) +
   scale_shape_manual(name = "Modification", values = type_shapes) +
-  scale_colour_manual(name = "Region", values = region_colours) +
-  guides(shape = guide_legend(name = "Modification", override.aes = list(colour = type_colours, linetype = c("solid", "dotted"), linewidth = 1.2))) +
+  scale_colour_manual(name = "Region", values = region_colours, breaks = c("Cuban", "Venezuelan")) +
+  scale_linetype_manual(name = "Region", values = c("Cuban" = "solid", "Venezuelan" = "dashed"), breaks = c("Cuban", "Venezuelan")) +
+  guides(shape = guide_legend(override.aes = list(colour = type_colours, linetype = 0, size = 5)), 
+         colour = guide_legend(keywidth = unit(1.4, "cm"), override.aes = list(linetype = c("solid", "dashed"), linewidth = 1.2, size = 5)))+
   theme_bw() +
   xlab(paste0("PC 1 (", round(PCA_all$sdev[1]^2 / sum(PCA_all$sdev^2) * 100, 2), "%)")) +
   ylab(paste0("PC 2 (", round(PCA_all$sdev[2]^2 / sum(PCA_all$sdev^2) * 100, 2), "%)")) +
@@ -295,332 +313,83 @@ PCA_all_type_ggplot <- ggplot(pcscores_all, aes(x = Comp1, y = Comp2, label = sp
 
 PCA_all_type_ggplot
 
-#Add phylopics for type
-PCA_all_type_ggplot <- 
-  PCA_all_type_ggplot +
-  add_phylopic(myst, alpha = 1, x = -0.05, y = -0.15, ysize = 0.03, color = "gray30")+
-  add_phylopic(odont, alpha = 1, x = 0.2, y = 0.2, ysize = 0.05, color = "gray20")
-PCA_all_type_ggplot
-
-#Make hulls for PCA plot with hulls around type
+# Make hulls around sex
 hulls_all_sex <- pcscores_all %>%
   group_by(sex) %>%
   slice(chull(Comp1, Comp2)) %>%
   rename(x = Comp1, y = Comp2)
 
-#Nice PCA plot with hulls around type 
-PCA_all_sex_ggplot1 <- ggplot(pcscores_all, aes(x = Comp1, y = Comp2))+
-  geom_polygon(data = hulls_all_sex, aes(x = x, y = y, region = sex, colour = sex, linetype = region), inherit.aes = F,
-               size = 0.8, alpha = 0.005, show.legend = FALSE)+ #colored hulls with transparency
-  geom_point(size = 4, aes(shape = type, alpha = type, colour = sex, fill = sex))+
-  scale_colour_manual(name = "sex", labels = levels(type), 
-                      values = mypalette_taxa, aesthetics = c("colour","fill"),
-                      guide = guide_legend(label.theme = element_text(size =10, angle = 0, face = "italic")))+ #to be ordered as they appear in tibble
-  scale_alpha_manual(name = "Growth stage", labels =  levels(sex), #to be ordered as they appear in tibble
-                     values = c(0.3, 0.5, 0.7, 1))+            #legend and color adjustments
-  scale_shape_manual(name = "Growth stage", labels =  levels(sex), 
-                     values = shapes_cat)+
-  scale_linetype_manual(values = c(1, 2))+
-  theme_bw()+
-  xlab("PC 1 (45.41%)")+ #copy this from standard PCA plot (PCA_all_plot)
-  ylab("PC 2 (23.85%)")+
-  theme(legend.title = element_text(size = 11, face = "bold"))+
-  guides(shape = guide_legend(override.aes = list(fill = "grey10", colour = "grey10")))
+# PCA plot with hulls around sex and points based on type
+PCA_all_sex_ggplot <- ggplot(pcscores_all, aes(x = Comp1, y = Comp2, label = specimens)) +
+  geom_polygon(data = hulls_all_sex, aes(x = x, y = y, colour = sex, group = sex), fill = NA, linewidth = 1.1, show.legend = TRUE) +
+  scale_colour_manual(name = "Sex", values = sex_colours) +
+  ggnewscale::new_scale_colour() +
+  geom_point(aes(shape = type), size = 3) +
+  geom_text_repel(colour = "black", size = 4, max.overlaps = Inf) +
+  scale_shape_manual(name = "Modification", values = type_shapes) +
+  theme_bw() +
+  xlab(paste0("PC 1 (", round(PCA_all$sdev[1]^2 / sum(PCA_all$sdev^2) * 100, 2), "%)")) +
+  ylab(paste0("PC 2 (", round(PCA_all$sdev[2]^2 / sum(PCA_all$sdev^2) * 100, 2), "%)")) +
+  theme(legend.title = element_text(size = 12, face = "bold"))
 
-#Visualize plot and save as PDF using menu in bar on the right
-PCA_all_sex_ggplot1
-
-##PCA mysticeti only----
-#Nice PCA plot with hulls around type - myst only
-pcscores_all_myst <- pcscores_all %>% filter(region == "mysticeti")
-hulls_all_sex_myst <- hulls_all_sex %>% filter(region == "mysticeti")
-
-PCA_all_sex_myst_ggplot <- ggplot(pcscores_all_myst, aes(x = Comp1, y = Comp2))+
-  geom_polygon(data = hulls_all_sex_myst, aes(x = x, y = y, region = sex, colour = sex, linetype = ), inherit.aes = F,
-               linewidth = 1, alpha = 0.005, show.legend = FALSE)+ #colored hulls with transparency
-  geom_point(size = 4, aes(shape = type, alpha = type, colour = sex, fill = sex))+
-  scale_colour_manual(name = "sex", labels = levels(as.factor(pcscores_all_myst$sex)), 
-                      values = mypalette_taxa[-c(6,7,9)], aesthetics = c("colour","fill"),
-                      guide = guide_legend(label.theme = element_text(size =10, angle = 0, face = "italic")))+ #to be ordered as they appear in tibble
-  scale_alpha_manual(name = "Growth stage", labels =  levels(sex), #to be ordered as they appear in tibble
-                     values = c(0.3, 0.5, 0.7, 1))+            #legend and color adjustments
-  scale_shape_manual(name = "Growth stage", labels =  levels(sex), 
-                     values = shapes_cat)+
-  scale_linetype_manual(values = c(3,1,2))+
-  theme_bw()+
-  xlab("PC 1 (45.41%)")+ #copy this from standard PCA plot (PCA_all_plot)
-  ylab("PC 2 (23.85%)")+
-  theme(legend.title = element_text(size = 11, face = "bold"), 
-        legend.position = c(0.85,0.23), legend.key = element_blank(),
-        legend.background=element_blank())+
-  guides(shape = guide_legend(override.aes = list(fill = "grey10", colour = "grey10")),
-         color = "none", fill = "none")
-
-#Visualize plot and save as PDF using menu in bar on the right
-PCA_all_sex_myst_ggplot
-
-#Add phylopics for type
-PCA_all_sex_myst_ggplot <- 
-  PCA_all_sex_myst_ggplot +
-  add_phylopic(Bala, alpha = 1, x = -0.22, y = -0.12, ysize = 0.017, color = mypalette_taxa[1])+
-  add_phylopic(Ball, alpha = 1, x = 0, y = 0, ysize = 0.012, color = mypalette_taxa[2])+
-  add_phylopic(Bals, alpha = 1, x = -0.12, y = 0.07, ysize = 0.014, color = mypalette_taxa[3])+
-  add_phylopic(Cap, alpha = 1, x = -0.23, y = 0, ysize = 0.015, color = mypalette_taxa[4])+
-  add_phylopic(Esch, alpha = 1, x = -0.09, y = -0.15, ysize = 0.012, color = mypalette_taxa[5])+
-  add_phylopic(Meg, alpha = 1, x = -0.03, y = 0.14, ysize = 0.015, color = mypalette_taxa[8])
-PCA_all_sex_myst_ggplot
-
-#Get shapes at extremes Mysticeti
-#Specify predicted shapes based on position in morphospace (here x/y coordinates)
-
-PC_myst <- PCA_all$x[rows_mysticeti,1:2]
-#User-picked spots can be anything, but it in this case evenly-spaced PCA coordinates
-preds <- shape.predictor(gdf$coords[,,rows_mysticeti], x= PC_myst, Intercept = FALSE,
-                         predPC1_PC2min = c(-0.26, -0.21),
-                         predPC1_PC2max = c(0.07, 0.17))
-
-#PC1_PC2max colors
-PC1_PC2max_myst_points <- spheres3d(preds$predPC1_PC2max, radius=.002, color = col_modules)
-
-rgl.snapshot(filename = "Output/PC1_PC2max_myst.png") 
-rgl.snapshot(filename = "Output/PC1_PC2max_myst1.png") 
-clear3d()
-
-#PC1_PC2min colors
-PC1_PC2min_myst_points <- spheres3d(preds$predPC1_PC2min, radius=.002, color = col_modules)
-
-rgl.snapshot(filename = "Output/PC1_PC2min_myst.png") 
-rgl.snapshot(filename = "Output/PC1_PC2min_myst1.png") 
-clear3d()
-
+PCA_all_sex_ggplot
 
 ###Regression PC1 and PC2 ----
-
-#Calculate regression for each component for size
-reg_PC1all_size <- lm(Comp1 ~ size, data = pcscores_all)
-reg_PC2all_size <- lm(Comp2 ~ size, data = pcscores_all)
-
-#View results and p-value
-summary(reg_PC1all_size)
-summary(reg_PC2all_size)
-anova(reg_PC1all_size)
-anova(reg_PC2all_size)
-
-#Save results of significant regression to file
-sink("Output/PC1-2all_size_lm.txt")
-print("PC1")
-summary(reg_PC1all_size)
-anova(reg_PC1all_size)
-print("PC2")
-summary(reg_PC2all_size)
-anova(reg_PC2all_size)
-sink() 
-
-#Calculate regression for each component taking  into account
-reg_PC1all_ <- lm(Comp1 ~ , data = pcscores_all)
-reg_PC2all_ <- lm(Comp2 ~ , data = pcscores_all)
+#Calculate regression for each component taking family into account
+reg_PC1_region <- lm(Comp1 ~ region, data = pcscores_all)
+reg_PC2_region <- lm(Comp2 ~ region, data = pcscores_all)
 
 #View results and p-value
-summary(reg_PC1all_)
-summary(reg_PC2all_)
-anova(reg_PC1all_)
-anova(reg_PC2all_)
-
-#Save results of significant regression to file
-sink("Output/PC1-2all__lm.txt")
-print("PC1")
-summary(reg_PC1all_)
-anova(reg_PC1all_)
-print("PC2")
-summary(reg_PC2all_)
-anova(reg_PC2all_)
-sink() 
-
-#Calculate regression for each component taking sex into account
-reg_PC1all_sex <- lm(Comp1 ~ sex, data = pcscores_all)
-reg_PC2all_sex <- lm(Comp2 ~ sex, data = pcscores_all)
-
-#View results and p-value
-summary(reg_PC1all_sex)
-summary(reg_PC2all_sex)
-anova(reg_PC1all_sex)
-anova(reg_PC2all_sex)
-
-#Save results of significant regression to file
-sink("Output/PC1-2all_sex_lm.txt")
-print("PC1")
-summary(reg_PC1all_sex)
-anova(reg_PC1all_sex)
-print("PC2")
-summary(reg_PC2all_sex)
-anova(reg_PC2all_sex)
-sink() 
+summary(reg_PC1_region)
+summary(reg_PC2_region)
+anova(reg_PC1_region)
+anova(reg_PC2_region)
 
 #Calculate regression for each component taking type into account
-reg_PC1all_type <- lm(Comp1 ~ type, data = pcscores_all)
-reg_PC2all_type <- lm(Comp2 ~ type, data = pcscores_all)
+reg_PC1_type <- lm(Comp1 ~ type, data = pcscores_all)
+reg_PC2_type <- lm(Comp2 ~ type, data = pcscores_all)
 
 #View results and p-value
-summary(reg_PC1all_type)
-summary(reg_PC2all_type)
-anova(reg_PC1all_type)
-anova(reg_PC2all_type)
+summary(reg_PC1_type)
+summary(reg_PC2_type)
+anova(reg_PC1_type)
+anova(reg_PC2_type)
 
-#Save results of significant regression to file
-sink("Output/PC1-2all_type_lm.txt")
-print("PC1")
-summary(reg_PC1all_type)
-anova(reg_PC1all_type)
-print("PC2")
-summary(reg_PC2all_type)
-anova(reg_PC2all_type)
-sink() 
-
-#Calculate regression for each component taking region into account
-reg_PC1all_region <- lm(Comp1 ~ region, data = pcscores_all)
-reg_PC2all_region <- lm(Comp2 ~ region, data = pcscores_all)
+#Calculate regression for each component taking sex into account
+reg_PC1_sex <- lm(Comp1 ~ sex, data = pcscores_all)
+reg_PC2_sex <- lm(Comp2 ~ sex, data = pcscores_all)
 
 #View results and p-value
-summary(reg_PC1all_region)
-summary(reg_PC2all_region)
-anova(reg_PC1all_region)
-anova(reg_PC2all_region)
+summary(reg_PC1_sex)
+summary(reg_PC2_sex)
+anova(reg_PC1_sex)
+anova(reg_PC2_sex)
 
-#Save results of significant regression to file
-sink("Output/PC1-2all_region_lm.txt")
-print("PC1")
-summary(reg_PC1all_region)
-anova(reg_PC1all_region)
-print("PC2")
-summary(reg_PC2all_region)
-anova(reg_PC2all_region)
-sink() 
-
-#Calculate regression for each component taking  mode into account
-reg_PC1all_ <- lm(Comp1 ~ , data = pcscores_all)
-reg_PC2all_ <- lm(Comp2 ~ , data = pcscores_all)
+#Calculate regression for each component taking region and type into account
+reg_PC1_region_type <- lm(Comp1 ~ region * type, data = pcscores_all)
+reg_PC2_region_type <- lm(Comp2 ~ region * type, data = pcscores_all)
 
 #View results and p-value
-summary(reg_PC1all_)
-summary(reg_PC2all_)
-anova(reg_PC1all_)
-anova(reg_PC2all_)
+summary(reg_PC1_region_type)
+summary(reg_PC2_region_type)
+anova(reg_PC1_region_type)
+anova(reg_PC2_region_type)
 
-#Save results of significant regression to file
-sink("Output/PC1-2all__lm.txt")
+#Save results of res regressions to 1 file
+sink("Output/PC1-2_lm.txt")
 print("PC1")
-summary(reg_PC1all_)
-anova(reg_PC1all_)
+anova(reg_PC1_region)
+anova(reg_PC1_type)
+anova(reg_PC1_sex)
+anova(reg_PC1_region_type)
+summary(reg_PC1_region_type)
 print("PC2")
-summary(reg_PC2all_)
-anova(reg_PC2all_)
-sink() 
-
-#Calculate regression for each component taking  mode into account - Mysticeti only
-reg_PC1all__myst <- lm(Comp1[rows_mysticeti] ~ [rows_mysticeti], data = pcscores_all)
-reg_PC2all__myst <- lm(Comp2[rows_mysticeti] ~ [rows_mysticeti], data = pcscores_all)
-
-#View results and p-value
-summary(reg_PC1all__myst)
-summary(reg_PC2all__myst)
-anova(reg_PC1all__myst)
-anova(reg_PC2all__myst)
-
-#Save results of significant regression to file
-sink("Output/PC1-2all__myst_lm.txt")
-print("PC1")
-summary(reg_PC1all__myst)
-anova(reg_PC1all__myst)
-print("PC2")
-summary(reg_PC2all__myst)
-anova(reg_PC2all__myst)
-sink() 
-
-#Calculate regression for each component taking  into account - Mysticeti only
-reg_PC1all__myst <- lm(Comp1[rows_mysticeti] ~ [rows_mysticeti], data = pcscores_all)
-reg_PC2all__myst <- lm(Comp2[rows_mysticeti] ~ [rows_mysticeti], data = pcscores_all)
-
-#View results and p-value
-summary(reg_PC1all__myst)
-summary(reg_PC2all__myst)
-anova(reg_PC1all__myst)
-anova(reg_PC2all__myst)
-
-#Save results of significant regression to file
-sink("Output/PC1-2all__myst_lm.txt")
-print("PC1")
-summary(reg_PC1all__myst)
-anova(reg_PC1all__myst)
-print("PC2")
-summary(reg_PC2all__myst)
-anova(reg_PC2all__myst)
-sink() 
-
-#Calculate regression for each component taking sex into account - Mysticeti only
-reg_PC1all_sex_myst <- lm(Comp1[rows_mysticeti] ~ sex[rows_mysticeti], data = pcscores_all)
-reg_PC2all_sex_myst <- lm(Comp2[rows_mysticeti] ~ sex[rows_mysticeti], data = pcscores_all)
-
-#View results and p-value
-summary(reg_PC1all_sex_myst)
-summary(reg_PC2all_sex_myst)
-anova(reg_PC1all_sex_myst)
-anova(reg_PC2all_sex_myst)
-
-#Save results of significant regression to file
-sink("Output/PC1-2all_sex_myst_lm.txt")
-print("PC1")
-summary(reg_PC1all_sex_myst)
-anova(reg_PC1all_sex_myst)
-print("PC2")
-summary(reg_PC2all_sex_myst)
-anova(reg_PC2all_sex_myst)
-sink() 
-
-#Calculate regression for each component taking  mode and sex into account
-reg_PC1all__cat <- lm(Comp1 ~  * type, data = pcscores_all)
-reg_PC2all__cat <- lm(Comp2 ~  * type, data = pcscores_all)
-
-#View results and p-value
-summary(reg_PC1all__cat)
-summary(reg_PC2all__cat)
-anova(reg_PC1all__cat)
-anova(reg_PC2all__cat)
-
-#Save results of significant regression to file
-sink("Output/PC1-2all__cat_lm.txt")
-print("PC1")
-summary(reg_PC1all__cat)
-anova(reg_PC1all__cat)
-print("PC2")
-summary(reg_PC2all__cat)
-anova(reg_PC2all__cat)
-sink() 
-
-#Save results of all regressions to 1 file
-sink("Output/PC1-2_all_lm.txt")
-print("PC1")
-anova(reg_PC1all_size)
-anova(reg_PC1all_)
-anova(reg_PC1all_sex)
-anova(reg_PC1all_type)
-anova(reg_PC1all_region)
-anova(reg_PC1all_sex_myst)
-anova(reg_PC1all__myst)
-anova(reg_PC1all_)
-anova(reg_PC1all__myst)
-anova(reg_PC1all__cat)
-print("PC2")
-anova(reg_PC2all_size)
-anova(reg_PC2all_)
-anova(reg_PC2all_sex)
-anova(reg_PC2all_type)
-anova(reg_PC2all_region)
-anova(reg_PC2all_sex_myst)
-anova(reg_PC2all__myst)
-anova(reg_PC2all_)
-anova(reg_PC2all__myst)
-anova(reg_PC2all__cat)
+anova(reg_PC2_region)
+anova(reg_PC2_type)
+anova(reg_PC2_sex)
+anova(reg_PC2_region_type)
+summary(reg_PC2_region_type)
 sink()
 
 ###### 
-#Next - ch. 4 - ANOVA  whole skull
+#Allometry
