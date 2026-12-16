@@ -156,3 +156,47 @@ table(asig)
 setNames(asig, Ids)
 sink() 
 
+##Kmeans on PC scores ----
+
+# K-means clustering (2 clusters)
+kmeans_2 <- kmeans(PCA_all$x, centers = 2, nstart = 100)
+
+# Add cluster assignments
+pcscores_all$cluster <- factor(kmeans_2$cluster)
+
+# Plot PC1 against PC2 k=2
+PCA_kmeans2_ggplot <- ggplot(pcscores_all, aes(x = Comp1, y = Comp2, label = specimens)) +
+  geom_point(aes(shape = type, colour = region), size = 3) +
+  geom_text_repel(colour = "black", size = 4, max.overlaps = Inf) +
+  stat_ellipse(data = subset(pcscores_all, cluster == 1), aes(x = Comp1, y = Comp2), inherit.aes = FALSE, colour = "black", linetype = "solid", linewidth = 1) +
+  stat_ellipse(data = subset(pcscores_all, cluster == 2), aes(x = Comp1, y = Comp2), inherit.aes = FALSE, colour = "grey", linetype = "dashed", linewidth = 1) +
+  scale_shape_manual(name = "Modification", values = type_shapes) +
+  scale_colour_manual(name = "Region", values = region_colours, guide = guide_legend(label.theme = element_text(size = 10, face = "italic"))) +
+  theme_bw() +
+  xlab(paste0("PC 1 (", round(as.numeric(PCA_all$sdev[1]^2 / sum(PCA_all$sdev^2) * 100), 2), "%)")) +
+  ylab(paste0("PC 2 (", round(as.numeric(PCA_all$sdev[2]^2 / sum(PCA_all$sdev^2) * 100), 2), "%)")) +
+  theme(legend.title = element_text(size = 12, face = "bold"))
+
+PCA_kmeans2_ggplot 
+
+# K-means clustering (3 clusters)
+kmeans_3 <- kmeans(PCA_all$x, centers = 3, nstart = 100)
+
+# Add cluster assignments
+pcscores_all$cluster <- factor(kmeans_3$cluster)
+
+# Plot PC1 against PC2 k=2
+PCA_kmeans3_ggplot <- ggplot(pcscores_all, aes(x = Comp1, y = Comp2, label = specimens)) +
+  geom_point(aes(shape = type, colour = region), size = 3) +
+  geom_text_repel(colour = "black", size = 4, max.overlaps = Inf) +
+  stat_ellipse(data = subset(pcscores_all, cluster == 1), colour = "black", linetype = "solid", linewidth = 1) +
+  stat_ellipse(data = subset(pcscores_all, cluster == 2), colour = "grey50", linetype = "dashed", linewidth = 1) +
+  stat_ellipse(data = subset(pcscores_all, cluster == 3), colour = "grey75", linetype = "dotted", linewidth = 1) +
+  scale_shape_manual(name = "Modification", values = type_shapes) +
+  scale_colour_manual(name = "Region", values = region_colours, guide = guide_legend(label.theme = element_text(size = 10, face = "italic"))) +
+  theme_bw() +
+  xlab(paste0("PC 1 (", round(as.numeric(PCA_all$sdev[1]^2 / sum(PCA_all$sdev^2) * 100), 2), "%)")) +
+  ylab(paste0("PC 2 (", round(as.numeric(PCA_all$sdev[2]^2 / sum(PCA_all$sdev^2) * 100), 2), "%)")) +
+  theme(legend.title = element_text(size = 12, face = "bold"))
+
+PCA_kmeans3_ggplot 
