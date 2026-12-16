@@ -1,5 +1,5 @@
 
-#CH.1 - Import landmakrs and slide curves
+#CH.1 - Import landmarks and slide curves
 
 #Code for reading in curves, resampling, and sliding
 #Make sure to run the SLIDER3D_2 function first
@@ -32,13 +32,13 @@ setwd(wd)
 #import table defining curves
 curve_table <- readr::read_csv("./Modified_curve_def - copia.csv", show_col_types = FALSE)
 
+my_curves <- create_curve_info(curve_table, n_fixed = 35)
+
 #identify the folder where your pts files are
 ptsfolder <- paste(wd,"/pts", sep = "")
 
 #import the pts file names
 ptslist <- dir(ptsfolder, pattern='\\.pts$', recursive=FALSE)
-
-my_curves <- create_curve_info(curve_table, n_fixed = 35)
 
 setwd(ptsfolder)
 

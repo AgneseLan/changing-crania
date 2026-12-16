@@ -1,5 +1,5 @@
 
-#CH. 4 - Allometry correction for common allometry, PCA on residuals
+#CH. 4 - Allometry and shape ANOVA
 
 #LOAD LIBRARIES ----
 #always do this first!!
@@ -167,7 +167,9 @@ print("shape vs size * sex")
 summary(allometry_sex) 
 print("shape vs size * region")
 summary(allometry_region) 
-print("shape vs ")
+print("shape vs type and region")
+summary(shape_type_region) 
+print("shape varies mostly with modification but also by region, no sign interatciton between the two")
 sink()
 
 ###### 

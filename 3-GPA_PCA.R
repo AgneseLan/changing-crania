@@ -315,17 +315,16 @@ PCA_all_type_ggplot
 
 # Make hulls around sex
 hulls_all_sex <- pcscores_all %>%
-  group_by(sex) %>%
+  group_by(sex, type) %>%
   slice(chull(Comp1, Comp2)) %>%
   rename(x = Comp1, y = Comp2)
 
 # PCA plot with hulls around sex and points based on type
 PCA_all_sex_ggplot <- ggplot(pcscores_all, aes(x = Comp1, y = Comp2, label = specimens)) +
-  geom_polygon(data = hulls_all_sex, aes(x = x, y = y, colour = sex, group = sex), fill = NA, linewidth = 1.1, show.legend = TRUE) +
-  scale_colour_manual(name = "Sex", values = sex_colours) +
-  ggnewscale::new_scale_colour() +
-  geom_point(aes(shape = type), size = 3) +
+  geom_polygon(data = hulls_all_sex, aes(x = x, y = y, colour = sex, linetype = type, group = interaction(sex, type)), fill = NA, linewidth = 1.1) +
+  geom_point(aes(colour = sex, shape = type), size = 3) +
   geom_text_repel(colour = "black", size = 4, max.overlaps = Inf) +
+  scale_colour_manual(name = "Sex", values = sex_colours) +
   scale_shape_manual(name = "Modification", values = type_shapes) +
   theme_bw() +
   xlab(paste0("PC 1 (", round(PCA_all$sdev[1]^2 / sum(PCA_all$sdev^2) * 100, 2), "%)")) +
@@ -366,14 +365,44 @@ anova(reg_PC1_sex)
 anova(reg_PC2_sex)
 
 #Calculate regression for each component taking region and type into account
-reg_PC1_region_type <- lm(Comp1 ~ region * type, data = pcscores_all)
-reg_PC2_region_type <- lm(Comp2 ~ region * type, data = pcscores_all)
+reg_PC1_region_type <- lm(Comp1 ~ region + type, data = pcscores_all)
+reg_PC2_region_type <- lm(Comp2 ~ region + type, data = pcscores_all)
 
 #View results and p-value
 summary(reg_PC1_region_type)
 summary(reg_PC2_region_type)
 anova(reg_PC1_region_type)
 anova(reg_PC2_region_type)
+
+#Calculate regression for each component taking region and sex into account
+reg_PC1_region_sex <- lm(Comp1 ~ region * sex, data = pcscores_all)
+reg_PC2_region_sex <- lm(Comp2 ~ region * sex, data = pcscores_all)
+
+#View results and p-value
+summary(reg_PC1_region_sex)
+summary(reg_PC2_region_sex)
+anova(reg_PC1_region_sex)
+anova(reg_PC2_region_sex)
+
+#Calculate regression for each component taking sex and type into account
+reg_PC1_sex_type <- lm(Comp1 ~ sex * type, data = pcscores_all)
+reg_PC2_sex_type <- lm(Comp2 ~ sex * type, data = pcscores_all)
+
+#View results and p-value
+summary(reg_PC1_sex_type)
+summary(reg_PC2_sex_type)
+anova(reg_PC1_sex_type)
+anova(reg_PC2_sex_type)
+
+#Calculate regression for each component taking region, sex and type into account
+reg_PC1_region_sex_type <- lm(Comp1 ~ region + sex + type, data = pcscores_all)
+reg_PC2_region_sex_type <- lm(Comp2 ~ region + sex + type, data = pcscores_all)
+
+#View results and p-value
+summary(reg_PC1_region_sex_type)
+summary(reg_PC2_region_sex_type)
+anova(reg_PC1_region_sex_type)
+anova(reg_PC2_region_sex_type)
 
 #Save results of res regressions to 1 file
 sink("Output/PC1-2_lm.txt")
@@ -383,12 +412,18 @@ anova(reg_PC1_type)
 anova(reg_PC1_sex)
 anova(reg_PC1_region_type)
 summary(reg_PC1_region_type)
+anova(reg_PC1_region_sex)
+anova(reg_PC1_sex_type)
+anova(reg_PC1_region_sex_type)
 print("PC2")
 anova(reg_PC2_region)
 anova(reg_PC2_type)
 anova(reg_PC2_sex)
 anova(reg_PC2_region_type)
 summary(reg_PC2_region_type)
+anova(reg_PC2_region_sex)
+anova(reg_PC2_sex_type)
+anova(reg_PC2_region_sex_type)
 sink()
 
 ###### 
